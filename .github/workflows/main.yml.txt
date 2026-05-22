@@ -1,0 +1,40 @@
+name: Deploy Web App to S3
+
+on:
+  push:
+    branches:
+      - main
+
+# Permisos necesarios para asumir el rol en AWS sin contraseñas
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: 2. Configuración de Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+
+      - name: 3. Instalación de dependencias
+        run: npm install
+
+      - name: 4. Build de la aplicación
+        # Genera la carpeta "dist" (si usas Angular o Vite)
+        run: npm run build
+
+      - name: 5. Configuración de credenciales AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: 6. Deploy automático al bucket S3
+        # Sincroniza la carpeta generada por el build con tu bucket
+        run: aws s3 sync dist/ s3://${{ secrets.AWS_BUCKET_NAME }} --delete
